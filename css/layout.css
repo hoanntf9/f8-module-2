@@ -105,9 +105,14 @@
     gap: var(--spacing-md);
 }
 
-.auth-buttons.show{
+.auth-buttons.show {
     display: flex;
 }
+
+.auth-buttons.hide {
+    display: none;
+}
+
 
 .user-info{
     display: none;
@@ -115,7 +120,7 @@
     gap: 8px;
 }
 
-.user-info.show{
+.user-info.show {
     display: flex;
 }
 

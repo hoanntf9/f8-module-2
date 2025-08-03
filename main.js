@@ -1,7 +1,7 @@
 import httpRequest from "./utils/httpRequest.js";
 import endpoints from "./utils/endpoints.js";
 import toast from './utils/toast.js';
-import { setItemStorage } from "./utils/storage.js";
+import { getItemStorage, setItemStorage } from "./utils/storage.js";
 
 // Auth Modal Functionality
 document.addEventListener("DOMContentLoaded", function () {
@@ -96,12 +96,6 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const { user, access_token, message } = await httpRequest.post(endpoints.authRegister, credentials);
 
-            // Khi đăng ký thành công xử lý các task vụ sau
-            // nhập thông tin ở trang đăng ký -> đăng ký --> 
-            // đăng ký thành công --> chuyển trang đăng nhập, đóng form đăng ký --> toast
-            // Hiển thị con mắt, sang trang đăng nhập, clear form input đi
-            // đăng ký thất bại -> toast
-
             if (user) {
                 toast({
                     text: message,
@@ -118,12 +112,73 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
         } catch (error) {
-            if (error?.response?.error?.code === "EMAIL_EXISTS") {
-                console.log(error.response.error.message);
+            const errorCode = error?.response?.error?.code;
+            const errorMessage = error?.response?.error?.message;
 
+            if (errorCode === "EMAIL_EXISTS") {
+                toast({
+                    text: errorMessage,
+                    type: "error"
+                });
             }
         }
     });
+
+    // Chức năng đăng nhập
+    // step1: Người dùng click `Login Btn` --> hiển thị form login (Code UI)
+    // step2: Nhập email, password --> Click login
+    // *** Login thành công thì 
+    // - Hiển thị toast message
+    // - Đóng form login
+    // - Lưu những thông tin user, accessToken vào localStorage
+    // - Ẩn đi signup, login button & hiển thị avatar
+    // - Mở trình ẩn danh --> Logout ra
+    // - ..
+
+    // step3: Khi đăng nhập thất bại
+    // - Hiển thị message theo từng trường thất bại 
+    // - Validate form UI....
+
+    loginForm.querySelector(".auth-form-content").addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const email = document.querySelector("#loginEmail").value;
+        const password = document.querySelector("#loginPassword").value;
+        const authButton = document.querySelector(".auth-buttons");
+        const userInfo = document.querySelector(".user-info");
+
+        const credentials = {
+            email,
+            password,
+        };
+
+        try {
+            const { user, access_token, message } = await httpRequest.post(endpoints.authLogin, credentials);
+
+            if (user) {
+
+                toast({
+                    text: message,
+                    type: "success"
+                });
+
+                closeModal();
+
+                setItemStorage("accessToken", access_token);
+                setItemStorage("currentUser", user);
+
+                authButton.classList.remove("show");
+                userInfo.classList.add("show");
+
+                updateCurrentUser(user);
+            }
+
+        } catch (error) {
+            consolog.log("error:", error);
+        }
+
+    });
+
 });
 
 // User Menu Dropdown Functionality
@@ -170,8 +225,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const authButton = document.querySelector(".auth-buttons");
     const userInfo = document.querySelector(".user-info");
 
-
-
     try {
         const { user } = await httpRequest.get('users/me');
         updateCurrentUser(user);
@@ -179,16 +232,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (error) {
         authButton.classList.add("show");
     }
+});
 
-    function updateCurrentUser(user) {
-        const userName = document.querySelector("#user-name");
-        const userAvatar = document.querySelector("#user-avatar");
+function updateCurrentUser(user) {
+    console.log("user", user);
+    const userName = document.querySelector("#user-name");
+    const userAvatar = document.querySelector("#user-avatar");
 
-        if (user.avatar_url) {
-            userAvatar.src = user.avatar_url;
-        }
-        if (user.email) {
-            userName.textContent = user.email.split('@')[0]; // Hiển thị username từ email
-        }
+    if (user.avatar_url) {
+        userAvatar.src = user.avatar_url;
     }
+    if (user.email) {
+        userName.textContent = user.email.split('@')[0]; // Hiển thị username từ email
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    const user = getItemStorage("currentUser");
+    const userAvatar = document.querySelector("#user-avatar");
+    const userInfo = document.querySelector(".user-info");
+    const authButton = document.querySelector(".auth-buttons");
+
+    if (user) {
+        userInfo.classList.add("show");
+        authButton.classList.remove("show");
+        userAvatar.src = user.avatar_url;
+    }
+
+    tippy('.user-avatar', {
+        content: user.display_name,
+    });
 });

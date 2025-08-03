@@ -21,7 +21,7 @@ class HttpRequest {
                 _options.headers['Authorization'] = `Bearer ${accessToken}`;
             }
             const res = await fetch(
-            `${this.baseUrl}${path}`, _options
+                `${this.baseUrl}${path}`, _options
             );
             const response = await res.json();
             if (!res.ok) {
@@ -34,6 +34,7 @@ class HttpRequest {
             return response;
         } catch (error) {
             console.error('Error in HTTP request:', error);
+            throw error;
         }
     }
 
